@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}Pagamento - Minha Loja{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <!-- Progress Bar -->
+        <div class="mb-4">
+            <div class="progress">
+                <div class="progress-bar bg-success" style="width: 66%"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-2">
+                <small class="text-success">✅ Dados de Entrega</small>
+                <small class="text-primary"><strong>💳 Pagamento</strong></small>
+                <small class="text-muted">🎉 Finalização</small>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">💳 Escolha a Forma de Pagamento</h4>
+            </div>
+            <div class="card-body">
+                <!-- Resumo do Pedido -->
+                <div class="alert alert-light mb-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>📋 Pedido #{{ pedido.id }}</h6>
+                            <p><strong>{{ pedido.nome_completo }}</strong></p>
+                            <p>{{ pedido.endereco }}, {{ pedido.cidade }}</p>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <h4 class="text-success">R$ {{ pedido.total }}</h4>
+                            <small class="text-muted">{{ pedido.itens.count }} item{{ pedido.itens.count|pluralize }}</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formulário de Pagamento -->
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <!-- PIX -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card payment-option h-100" onclick="selectPayment('pix')">
+                                <div class="card-body text-center">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="metodo" value="pix" id="pix">
+                                        <label class="form-check-label" for="pix">
+                                            <div class="payment-icon">💰</div>
+                                            <h5>PIX</h5>
+                                            <p class="text-muted">Aprovação imediata</p>
+                                            <span class="badge bg-success">Recomendado</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cartão de Crédito -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card payment-option h-100" onclick="selectPayment('cartao_credito')">
+                                <div class="card-body text-center">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="metodo" value="cartao_credito" id="cartao_credito">
+                                        <label class="form-check-label" for="cartao_credito">
+                                            <div class="payment-icon">💳</div>
+                                            <h5>Cartão de Crédito</h5>
+                                            <p class="text-muted">Parcelamento disponível</p>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cartão de Débito -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card payment-option h-100" onclick="selectPayment('cartao_debito')">
+                                <div class="card-body text-center">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="metodo" value="cartao_debito" id="cartao_debito">
+                                        <label class="form-check-label" for="cartao_debito">
+                                            <div class="payment-icon">💸</div>
+                                            <h5>Cartão de Débito</h5>
+                                            <p class="text-muted">Desconto na conta corrente</p>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Boleto -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card payment-option h-100" onclick="selectPayment('boleto')">
+                                <div class="card-body text-center">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="metodo" value="boleto" id="boleto">
+                                        <label class="form-check-label" for="boleto">
+                                            <div class="payment-icon">📄</div>
+                                            <h5>Boleto Bancário</h5>
+                                            <p class="text-muted">Vencimento em 3 dias</p>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botões -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'pedidos:checkout' %}" class="btn btn-secondary">
+                            ← Voltar
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg" id="btnContinuar" disabled>
+                            Continuar Pagamento →
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.payment-option {
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 2px solid #dee2e6;
+}
+
+.payment-option:hover {
+    border-color: #0d6efd;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.payment-option.selected {
+    border-color: #0d6efd;
+    background-color: #f8f9ff;
+}
+
+.payment-icon {
+    font-size: 3rem;
+    margin-bottom: 10px;
+}
+
+.form-check-input {
+    display: none;
+}
+
+.payment-option .form-check-input:checked + .form-check-label {
+    color: #0d6efd;
+}
+</style>
+
+<script>
+function selectPayment(method) {
+    // Remove seleção anterior
+    document.querySelectorAll('.payment-option').forEach(card => {
+        card.classList.remove('selected');
+    });
+    
+    // Adiciona seleção atual
+    event.currentTarget.classList.add('selected');
+    
+    // Marca o radio button
+    document.getElementById(method).checked = true;
+    
+    // Habilita botão
+    document.getElementById('btnContinuar').disabled = false;
+}
+</script>
+{% endblock %}

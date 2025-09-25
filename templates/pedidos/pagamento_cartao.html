@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block title %}Pagamento Cartão - Minha Loja{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <!-- Progress Bar -->
+        <div class="mb-4">
+            <div class="progress">
+                <div class="progress-bar bg-success" style="width: 90%"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-2">
+                <small class="text-success">✅ Dados de Entrega</small>
+                <small class="text-success">✅ Pagamento</small>
+                <small class="text-primary"><strong>🎉 Finalização</strong></small>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    {% if pagamento.metodo == 'cartao_credito' %}
+                        💳 Cartão de Crédito
+                    {% else %}
+                        💸 Cartão de Débito
+                    {% endif %}
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- Resumo -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6>📋 Resumo do Pedido</h6>
+                        <p>Pedido #{{ pedido.id }}</p>
+                        <p>Total: <strong class="text-success">R$ {{ pagamento.valor }}</strong></p>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6>🔒 Ambiente Seguro</h6>
+                                <small>Seus dados são protegidos por criptografia SSL</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formulário do Cartão -->
+                <form method="post" id="cardForm">
+                    {% csrf_token %}
+                    
+                    <!-- Simulação visual do cartão -->
+                    <div class="credit-card mb-4">
+                        <div class="credit-card-inner">
+                            <div class="credit-card-front">
+                                <div class="card-logo">💳</div>
+                                <div class="card-number" id="cardNumberDisplay">•••• •••• •••• ••••</div>
+                                <div class="card-bottom">
+                                    <div class="card-holder">
+                                        <small>PORTADOR</small>
+                                        <div id="cardHolderDisplay">SEU NOME AQUI</div>
+                                    </div>
+                                    <div class="card-expiry">
+                                        <small>VALIDADE</small>
+                                        <div id="cardExpiryDisplay">MM/AA</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos do formulário -->
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="{{ form.nome_portador.id_for_label }}" class="form-label">{{ form.nome_portador.label }}</label>
+                            {{ form.nome_portador }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label for="{{ form.numero_cartao.id_for_label }}" class="form-label">{{ form.numero_cartao.label }}</label>
+                            {{ form.numero_cartao }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="{{ form.cvv.id_for_label }}" class="form-label">{{ form.cvv.label }}</label>
+                            {{ form.cvv }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.validade.id_for_label }}" class="form-label">{{ form.validade.label }}</label>
+                            {{ form.validade }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {% if pagamento.metodo == 'cartao_credito' %}
+                                <label class="form-label">Parcelamento</label>
+                                <select class="form-control">
+                                    <option>1x de R$ {{ pagamento.valor }} sem juros</option>
+                                    <option>2x de R$ {{ pagamento.valor|floatformat:2 }} sem juros</option>
+                                    <option>3x de R$ {{ pagamento.valor|floatformat:2 }} sem juros</option>
+                                </select>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            {% for field, errors in form.errors.items %}
+                                {% for error in errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Botões -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'pedidos:pagamento' pedido.id %}" class="btn btn-secondary">
+                            ← Trocar Pagamento
+                        </a>
+                        <button type="submit" class="btn btn-success btn-lg" id="btnPagar">
+                            <span id="btnText">💳 Processar Pagamento</span>
+                            <span id="btnSpinner" class="d-none">
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                Processando...
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.credit-card {
+    width: 350px;
+    height: 220px;
+    margin: 0 auto;
+    perspective: 1000px;
+}
+
+.credit-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+}
+
+.credit-card-front {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 15px;
+    padding: 20px;
+    color: white;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+}
+
+.card-logo {
+    font-size: 2rem;
+    text-align: right;
+}
+
+.card-number {
+    font-size: 1.5rem;
+    font-family: 'Courier New', monospace;
+    margin: 30px 0;
+    letter-spacing: 2px;
+}
+
+.card-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    margin-top: 40px;
+}
+
+.card-holder, .card-expiry {
+    text-align: left;
+}
+
+.card-holder small, .card-expiry small {
+    display: block;
+    font-size: 0.7rem;
+    opacity: 0.8;
+}
+
+.card-holder div, .card-expiry div {
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+</style>
+
+<script>
+// Atualiza a visualização do cartão em tempo real
+document.getElementById('{{ form.nome_portador.id_for_label }}').addEventListener('input', function() {
+    const name = this.value.toUpperCase() || 'SEU NOME AQUI';
+    document.getElementById('cardHolderDisplay').textContent = name;
+});
+
+document.getElementById('{{ form.numero_cartao.id_for_label }}').addEventListener('input', function() {
+    let value = this.value.replace(/\s/g, '').replace(/(.{4})/g, '$1 ').trim(20);
+    this.value = value;
+    
+    const display = value || '•••• •••• •••• ••••';
+    document.getElementById('cardNumberDisplay').textContent = display;
+});
+
+document.getElementById('{{ form.validade.id_for_label }}').addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+    if (value.length >= 2) {
+        value = value.substring(0,2) + '/' + value.substring(2,4);
+    }
+    this.value = value;
+    
+    const display = value || 'MM/AA';
+    document.getElementById('cardExpiryDisplay').textContent = display;
+});
+
+// Simula processamento
+document.getElementById('cardForm').addEventListener('submit', function() {
+    const btn = document.getElementById('btnPagar');
+    const text = document.getElementById('btnText');
+    const spinner = document.getElementById('btnSpinner');
+    
+    btn.disabled = true;
+    text.classList.add('d-none');
+    spinner.classList.remove('d-none');
+});
+</script>
+{% endblock %}

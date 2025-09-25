@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ produto.nome }} - Minha Loja{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'produtos:lista' %}">Produtos</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'produtos:categoria' produto.categoria.slug %}">{{ produto.categoria.nome }}</a></li>
+        <li class="breadcrumb-item active">{{ produto.nome }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-6">
+        {% if produto.imagem %}
+            <img src="{{ produto.imagem.url }}" class="img-fluid rounded" alt="{{ produto.nome }}">
+        {% else %}
+            <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 400px;">
+                <span class="text-muted display-1">📷</span>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-6">
+        <h1>{{ produto.nome }}</h1>
+        <p class="text-muted">
+            <i class="fas fa-tag"></i> {{ produto.categoria.nome }}
+        </p>
+        
+        <h3 class="text-success mb-3">💰 R$ {{ produto.preco }}</h3>
+        
+        <div class="mb-3">
+            <h5>📝 Descrição:</h5>
+            <p>{{ produto.descricao }}</p>
+        </div>
+        
+        <div class="mb-4">
+            <h6>📦 Disponibilidade:</h6>
+            {% if produto.estoque > 0 %}
+                <span class="badge bg-success">
+                    ✅ {{ produto.estoque }} em estoque
+                </span>
+            {% else %}
+                <span class="badge bg-danger">
+                    ❌ Produto esgotado
+                </span>
+            {% endif %}
+        </div>
+        
+        <!-- Botões de ação -->
+        <div class="d-grid gap-2 d-md-flex justify-content-md-start">
+            {% if produto.estoque > 0 %}
+                <a href="{% url 'carrinho:adicionar' produto.id %}" 
+                   class="btn btn-success btn-lg me-md-2">
+                    🛒 Adicionar ao Carrinho
+                </a>
+            {% else %}
+                <button class="btn btn-secondary btn-lg me-md-2" disabled>
+                    😞 Produto Esgotado
+                </button>
+            {% endif %}
+            
+            <a href="{% url 'produtos:lista' %}" class="btn btn-outline-secondary">
+                ← Voltar à lista
+            </a>
+        </div>
+        
+        <!-- Informações extras -->
+        <div class="mt-4">
+            <small class="text-muted">
+                <i class="fas fa-calendar"></i> Adicionado em {{ produto.criado_em|date:"d/m/Y" }}
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Meu Carrinho - Minha Loja{% endblock %}
+
+{% block content %}
+<h2>🛒 Meu Carrinho</h2>
+
+{% if carrinho.itens.all %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Produto</th>
+                    <th>Preço</th>
+                    <th>Quantidade</th>
+                    <th>Subtotal</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in carrinho.itens.all %}
+                    <tr>
+                        <td>
+                            <strong>{{ item.produto.nome }}</strong><br>
+                            <small class="text-muted">{{ item.produto.categoria.nome }}</small>
+                        </td>
+                        <td>R$ {{ item.produto.preco }}</td>
+                        <td>
+                            <form method="post" action="{% url 'carrinho:atualizar' item.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <input type="number" name="quantidade" value="{{ item.quantidade }}" 
+                                       min="0" max="{{ item.produto.estoque }}" style="width: 70px;">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Atualizar</button>
+                            </form>
+                        </td>
+                        <td><strong>R$ {{ item.get_custo }}</strong></td>
+                        <td>
+                            <a href="{% url 'carrinho:remover' item.id %}" 
+                               class="btn btn-sm btn-danger"
+                               onclick="return confirm('Tem certeza?')">
+                                🗑️ Remover
+                            </a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3"><strong>Total:</strong></td>
+                    <td><strong>R$ {{ carrinho.get_total_preco }}</strong></td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    
+    <div class="mt-3">
+        <a href="/" class="btn btn-secondary">← Continuar Comprando</a>
+        {% if user.is_authenticated %}
+    <a href="{% url 'pedidos:checkout' %}" class="btn btn-success btn-lg">
+        💳 Finalizar Pedido
+    </a>
+{% else %}
+    <a href="{% url 'contas:login' %}?next={% url 'pedidos:checkout' %}" class="btn btn-success btn-lg">
+        🔐 Fazer Login para Finalizar
+    </a>
+{% endif %}
+        
+    </div>
+    
+{% else %}
+    <div class="alert alert-info">
+        <h4>Seu carrinho está vazio! 🛒</h4>
+        <p>Que tal adicionar alguns produtos?</p>
+        <a href="/" class="btn btn-primary">Ver Produtos</a>
+    </div>
+{% endif %}
+{% endblock %}

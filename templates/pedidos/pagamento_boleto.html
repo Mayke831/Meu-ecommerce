@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+
+{% block title %}Boleto Bancário - Minha Loja{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <!-- Progress Bar -->
+        <div class="mb-4">
+            <div class="progress">
+                <div class="progress-bar bg-success" style="width: 90%"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-2">
+                <small class="text-success">✅ Dados de Entrega</small>
+                <small class="text-success">✅ Pagamento</small>
+                <small class="text-primary"><strong>🎉 Finalização</strong></small>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">📄 Boleto Bancário</h4>
+            </div>
+            <div class="card-body">
+                <!-- Alerta importante -->
+                <div class="alert alert-warning">
+                    <h5>⚠️ Importante:</h5>
+                    <ul class="mb-0">
+                        <li>O boleto tem validade até <strong>{{ pagamento.data_vencimento|date:"d/m/Y" }}</strong></li>
+                        <li>Após o vencimento, o boleto perde a validade</li>
+                        <li>O pedido será confirmado após a compensação bancária (1-2 dias úteis)</li>
+                    </ul>
+                </div>
+
+                <!-- Simulação do Boleto -->
+                <div class="boleto-container">
+                    <div class="boleto-header">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <strong>🏛️ BANCO EXEMPLO</strong><br>
+                                <small>123-4</small>
+                            </div>
+                            <div class="col-md-6 text-center">
+                                <div class="linha-digitavel">
+                                    {{ pagamento.linha_digitavel }}
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-end">
+                                <strong>Vencimento</strong><br>
+                                {{ pagamento.data_vencimento|date:"d/m/Y" }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="boleto-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td><strong>Beneficiário:</strong></td>
+                                        <td>MINHA LOJA LTDA</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>CNPJ:</strong></td>
+                                        <td>12.345.678/0001-90</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Pagador:</strong></td>
+                                        <td>{{ pedido.nome_completo }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Endereço:</strong></td>
+                                        <td>{{ pedido.endereco }}, {{ pedido.cidade }} - CEP: {{ pedido.cep }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Pedido:</strong></td>
+                                        <td>#{{ pedido.id }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <h3 class="text-success">R$ {{ pagamento.valor }}</h3>
+                                <small>Valor do Documento</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Código de Barras Simulado -->
+                    <div class="codigo-barras">
+                        <div class="barras">
+                            <!-- Simulação visual de código de barras -->
+                            <div style="background: repeating-linear-gradient(90deg, black 0px, black 1px, white 1px, white 2px, black 2px, black 3px, white 3px, white 5px); height: 50px; width: 100%;"></div>
+                        </div>
+                        <div class="text-center mt-2">
+                            <small><strong>{{ pagamento.codigo_barras }}</strong></small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Instruções -->
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <h6>📱 Como Pagar:</h6>
+                        <ol>
+                            <li>Acesse o app do seu banco</li>
+                            <li>Vá em "Pagar Boleto"</li>
+                            <li>Use a linha digitável ou código de barras</li>
+                            <li>Confirme o pagamento</li>
+                        </ol>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>📋 Dados para Cópia:</h6>
+                        <div class="bg-light p-3 rounded">
+                            <small><strong>Linha Digitável:</strong></small><br>
+                            <code>{{ pagamento.linha_digitavel }}</code>
+                            <button class="btn btn-sm btn-outline-primary ms-2" onclick="copyBoleto()">📋</button>
+                            
+                            <br><br>
+                            
+                            <small><strong>Código de Barras:</strong></small><br>
+                            <code style="font-size: 0.8rem;">{{ pagamento.codigo_barras }}</code>
+                            <button class="btn btn-sm btn-outline-primary ms-2" onclick="copyBarcode()">📋</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Confirmação -->
+                <form method="post" class="mt-4">
+                    {% csrf_token %}
+                    <div class="form-check">
+                        {{ form.confirmar_dados }}
+                        <label class="form-check-label" for="{{ form.confirmar_dados.id_for_label }}">
+                            {{ form.confirmar_dados.label }}
+                        </label>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'pedidos:pagamento' pedido.id %}" class="btn btn-secondary">
+                            ← Trocar Pagamento
+                        </a>
+                        <div>
+                            <button type="button" class="btn btn-info me-2" onclick="window.print()">
+                                🖨️ Imprimir Boleto
+                            </button>
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                📄 Confirmar Boleto
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.boleto-container {
+    border: 2px solid #000;
+    margin: 20px 0;
+    background: white;
+}
+
+.boleto-header {
+    border-bottom: 1px solid #000;
+    padding: 15px;
+    background: #f8f9fa;
+}
+
+.boleto-body {
+    padding: 20px;
+}
+
+.linha-digitavel {
+    font-family: 'Courier New', monospace;
+    font-size: 1.1rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.codigo-barras {
+    border-top: 1px solid #000;
+    padding: 15px;
+    background: #f8f9fa;
+}
+
+.barras {
+    margin: 10px 0;
+}
+
+@media print {
+    .card-header, .btn, .alert, .progress, nav, .mt-4 .d-flex {
+        display: none !important;
+    }
+    
+    .boleto-container {
+        page-break-inside: avoid;
+    }
+}
+</style>
+
+<script>
+function copyBoleto() {
+    const linha = "{{ pagamento.linha_digitavel }}";
+    navigator.clipboard.writeText(linha).then(() => {
+        alert('Linha digitável copiada! 📋');
+    });
+}
+
+function copyBarcode() {
+    const codigo = "{{ pagamento.codigo_barras }}";
+    navigator.clipboard.writeText(codigo).then(() => {
+        alert('Código de barras copiado! 📋');
+    });
+}
+</script>
+{% endblock %}

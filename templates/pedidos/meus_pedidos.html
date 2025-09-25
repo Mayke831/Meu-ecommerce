@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Meus Pedidos - Minha Loja{% endblock %}
+
+{% block content %}
+<h2>📋 Meus Pedidos</h2>
+
+{% if pedidos %}
+    <div class="row">
+        {% for pedido in pedidos %}
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between">
+                        <strong>Pedido #{{ pedido.id }}</strong>
+                        <div>
+                            <span class="badge bg-primary">{{ pedido.get_status_display_emoji }}</span>
+                            {% if pedido.pagamento %}
+                                {% if pedido.pagamento.status == 'aprovado' %}
+                                    <span class="badge bg-success">✅ Pago</span>
+                                {% elif pedido.pagamento.status == 'pendente' %}
+                                    <span class="badge bg-warning">⏳ Pendente</span>
+                                {% elif pedido.pagamento.status == 'recusado' %}
+                                    <span class="badge bg-danger">❌ Recusado</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Data:</strong> {{ pedido.criado_em|date:"d/m/Y H:i" }}</p>
+                        <p><strong>Total:</strong> <span class="text-success">R$ {{ pedido.total }}</span></p>
+                        {% if pedido.pagamento %}
+                            <p><strong>Pagamento:</strong> {{ pedido.pagamento.get_metodo_display }}</p>
+                        {% endif %}
+                        <p><strong>Itens:</strong> {{ pedido.itens.count }} produto{{ pedido.itens.count|pluralize }}</p>
+                        
+                        {% if pedido.pagamento.metodo == 'boleto' and pedido.pagamento.status == 'pendente' %}
+                            <div class="alert alert-warning alert-sm">
+                                <small><strong>Vencimento:</strong> {{ pedido.pagamento.data_vencimento|date:"d/m/Y" }}</small>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="btn-group-sm">
+                            <a href="{% url 'pedidos:detalhe' pedido.id %}" class="btn btn-outline-primary btn-sm">
+                                👁️ Ver Detalhes
+                            </a>
+                            {% if pedido.pagamento.metodo == 'boleto' and pedido.pagamento.status == 'pendente' %}
+                                <a href="{% url 'pedidos:processar_pagamento' pedido.id %}" class="btn btn-warning btn-sm">
+                                    📄 Ver Boleto
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        <h4>Você ainda não fez nenhum pedido! 📦</h4>
+        <p><a href="{% url 'produtos:lista' %}">Que tal dar uma olhada nos nossos produtos?</a></p>
+    </div>
+{% endif %}
+{% endblock %}

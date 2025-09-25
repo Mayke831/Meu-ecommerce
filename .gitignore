@@ -1,6 +1,10 @@
 venv/
-carrinho/
-contas/
-loja_virtual/
-pedido/
-produto/
+env/
+db.sqlite3
+__pycache__/
+*.pyc
+media/
+.env
+local_settings.py
+.vscode/
+.idea/

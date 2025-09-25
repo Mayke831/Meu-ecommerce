@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalhe Pedido - Minha Loja{% endblock %}
+
+{% block content %}
+<div class="text-center">
+    <!-- Status do Pagamento -->
+    {% if pedido.pagamento %}
+        {% if pedido.pagamento.status == 'aprovado' %}
+            <div class="alert alert-success">
+                <h1>🎉 Pedido Realizado com Sucesso!</h1>
+                <p class="lead">Pagamento aprovado! Seu pedido #{{ pedido.id }} está confirmado.</p>
+            </div>
+        {% elif pedido.pagamento.status == 'pendente' %}
+            <div class="alert alert-warning">
+                <h1>⏳ Pedido Criado!</h1>
+                <p class="lead">Seu pedido #{{ pedido.id }} foi criado e aguarda confirmação do pagamento.</p>
+                {% if pedido.pagamento.metodo == 'boleto' %}
+                    <p><strong>Não esqueça de pagar o boleto até {{ pedido.pagamento.data_vencimento|date:"d/m/Y" }}</strong></p>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% endif %}
+    
+    <div class="card mx-auto" style="max-width: 700px;">
+        <div class="card-header">
+            <h5>📋 Detalhes do Pedido #{{ pedido.id }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Cliente:</strong> {{ pedido.nome_completo }}</p>
+                    <p><strong>Email:</strong> {{ pedido.email }}</p>
+                    <p><strong>Telefone:</strong> {{ pedido.telefone }}</p>
+                    <p><strong>Endereço:</strong> {{ pedido.endereco }}, {{ pedido.cidade }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Status:</strong> {{ pedido.get_status_display_emoji }}</p>
+                    <p><strong>Data:</strong> {{ pedido.criado_em|date:"d/m/Y H:i" }}</p>
+                    {% if pedido.pagamento %}
+                        <p><strong>Pagamento:</strong> {{ pedido.pagamento.get_metodo_display }}</p>
+                        <p><strong>Status Pagamento:</strong> {{ pedido.pagamento.get_status_display_emoji }}</p>
+                    {% endif %}
+                    <p><strong>Total:</strong> <span class="text-success">R$ {{ pedido.total }}</span></p>
+                </div>
+            </div>
+            
+            <hr>
+            
+            <h6>📦 Itens do Pedido:</h6>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th>Qtd</th>
+                            <th>Preço Unit.</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in pedido.itens.all %}
+                            <tr>
+                                <td>{{ item.nome_produto }}</td>
+                                <td>{{ item.quantidade }}</td>
+                                <td>R$ {{ item.preco }}</td>
+                                <td>R$ {{ item.get_custo }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Informações específicas do pagamento -->
+            {% if pedido.pagamento %}
+                {% if pedido.pagamento.metodo == 'boleto' and pedido.pagamento.status == 'pendente' %}
+                    <div class="alert alert-info mt-3">
+                        <h6>📄 Informações do Boleto:</h6>
+                        <p><strong>Vencimento:</strong> {{ pedido.pagamento.data_vencimento|date:"d/m/Y" }}</p>
+                        <p><strong>Valor:</strong> R$ {{ pedido.pagamento.valor }}</p>
+                        <small>Após o pagamento, seu pedido será confirmado em até 2 dias úteis.</small>
+                    </div>
+                {% elif pedido.pagamento.metodo == 'pix' and pedido.pagamento.status == 'aprovado' %}
+                    <div class="alert alert-success mt-3">
+                        <h6>💰 PIX Confirmado!</h6>
+                        <p>Pagamento processado com sucesso via PIX.</p>
+                        <small>Seu pedido já está sendo preparado para envio!</small>
+                    </div>
+                {% elif 'cartao' in pedido.pagamento.metodo and pedido.pagamento.status == 'aprovado' %}
+                    <div class="alert alert-success mt-3">
+                        <h6>💳 Cartão Aprovado!</h6>
+                        <p>Pagamento aprovado no cartão {{ pedido.pagamento.numero_cartao_mascarado }}</p>
+                        <small>Seu pedido já está sendo preparado para envio!</small>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="mt-4">
+        <a href="{% url 'produtos:lista' %}" class="btn btn-primary me-2">
+            🛍️ Continuar Comprando
+        </a>
+        <a href="{% url 'pedidos:meus_pedidos' %}" class="btn btn-outline-secondary me-2">
+            📋 Meus Pedidos
+        </a>
+        {% if pedido.pagamento.metodo == 'boleto' and pedido.pagamento.status == 'pendente' %}
+            <a href="{% url 'pedidos:processar_pagamento' pedido.id %}" class="btn btn-warning">
+                📄 Ver Boleto Novamente
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
